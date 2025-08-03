@@ -1,0 +1,24 @@
+@startuml
+actor User
+participant "Web App" as App
+participant "API Gateway" as APIGW
+participant "Order API" as API
+participant "Kafka Topic: order.created" as Created
+participant "Inventory Service" as Inventory
+participant "Kafka Topic: order.ready-for-shipping" as Ready
+participant "Kafka Topic: order.on-hold" as OnHold
+participant "Notification Service" as Notify
+
+User -> App: Place Order
+App -> APIGW: POST /orders
+APIGW -> API: Process Order
+API -> Created: Publish order.created
+Created -> Inventory: Consume & Check Inventory
+alt Stock Available
+    Inventory -> Ready: Publish order.ready-for-shipping
+    Ready -> Notify: Notify Customer (Shipping Soon)
+else Out of Stock
+    Inventory -> OnHold: Publish order.on-hold
+    OnHold -> Notify: Notify Customer (On Hold)
+end
+@enduml
